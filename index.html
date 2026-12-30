@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Arena Battle — 2 Kishi Jang O'yini</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+            color: #f8fafc;
+        }
+
+        /* Lobby */
+        #lobby {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            background: rgba(2, 6, 23, 0.9);
+            backdrop-filter: blur(10px);
+        }
+        .card {
+            width: 100%;
+            max-width: 470px;
+            background: rgba(15, 23, 42, 0.96);
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            border-radius: 20px;
+            padding: 26px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+        }
+        h1 {
+            font-size: 26px;
+            text-align: center;
+            background: linear-gradient(90deg, #38bdf8, #f43f5e, #f59e0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+        .subtitle {
+            text-align: center;
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 18px;
+        }
+        label {
+            display: block;
+            font-size: 12px;
+            color: #cbd5e1;
+            margin-bottom: 5px;
+        }
+        input {
+            width: 100%;
+            padding: 10px 13px;
+            border-radius: 10px;
+            border: 1px solid #334155;
+            background: #020617;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            margin-bottom: 12px;
+        }
+        input:focus { border-color: #38bdf8; }
+        .code-input {
+            margin-bottom: 0;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            font-weight: 700;
+            text-align: center;
+        }
+        .btn {
+            width: 100%;
+            padding: 11px 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            margin-top: 8px;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary {
+            background: linear-gradient(135deg, #e11d48, #7c3aed);
+            color: #fff;
+        }
+        .btn-success { background: #059669; color: #fff; margin-top: 0; }
+        .btn-secondary { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+        .btn-secondary:hover { background: #334155; }
+        .row { display: flex; gap: 8px; }
+        .row .btn { margin-top: 0; }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            color: #64748b;
+            font-size: 12px;
+            margin: 14px 0 10px;
+        }
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #1e293b;
+        }
+        .divider span { padding: 0 10px; }
+
+        #room-box {
+            display: none;
+            margin-top: 12px;
+            padding: 12px;
+            border-radius: 12px;
+            background: #020617;
+            border: 1px dashed #38bdf8;
+            text-align: center;
+        }
+        .room-code {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: 5px;
+            color: #38bdf8;
+            margin: 4px 0 8px;
+        }
+        #status-msg {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #fbbf24;
+            text-align: center;
+            min-height: 16px;
+        }
+
+        /* O'yin ekrani */
+        #arena-wrap {
+            position: fixed;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        #hud-top {
+            position: fixed;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(255,255,255,0.12);
+            padding: 8px 18px;
+            border-radius: 14px;
+            min-width: 340px;
+            max-width: 95vw;
+        }
+        .fighter-hud { flex: 1; }
+        .fighter-name {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .hp-bar-bg {
+            width: 100%;
+            height: 10px;
+            background: #1e293b;
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .hp-fill-p1 {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #0284c7, #38bdf8);
+            transition: width 0.12s;
+        }
+        .hp-fill-p2 {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #be123c, #f43f5e);
+            transition: width 0.12s;
+        }
+        .round-badge {
+            font-size: 14px;
+            font-weight: 800;
+            color: #fbbf24;
+            white-space: nowrap;
+        }
+
+        #arenaCanvas {
+            background: #060b19;
+            border: 2px solid rgba(56, 189, 248, 0.35);
+            border-radius: 14px;
+            box-shadow: 0 0 40px rgba(244, 63, 94, 0.14);
+            max-width: 96vw;
+            max-height: 76vh;
+        }
+
+        #bottom-bar {
+            position: fixed;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.9);
+            padding: 7px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            font-size: 12px;
+            color: #cbd5e1;
+            max-width: 96vw;
+        }
+        .mini-btn {
+            background: #1e293b;
+            color: #fff;
+            border: 1px solid #334155;
+            padding: 5px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .mini-btn:hover { background: #334155; }
+
+        /* Telefon sensorli tugmalari */
+        .touch-controls {
+            display: none;
+            position: fixed;
+            bottom: 60px;
+            left: 14px;
+            right: 14px;
+            z-index: 22;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+        .dpad {
+            pointer-events: auto;
+            display: grid;
+            grid-template-columns: 48px 48px 48px;
+            grid-template-rows: 48px 48px;
+            gap: 4px;
+        }
+        .t-btn {
+            background: rgba(30, 41, 59, 0.82);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            border-radius: 10px;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .action-btns {
+            pointer-events: auto;
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+        }
+        .fire-btn {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: rgba(225, 29, 72, 0.88);
+            border: 2px solid #fda4af;
+            color: #fff;
+            font-weight: 800;
+            font-size: 13px;
+        }
+        .dash-btn {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: rgba(2, 132, 199, 0.85);
+            border: 2px solid #7dd3fc;
+            color: #fff;
+            font-weight: 700;
+            font-size: 11px;
+        }
+        @media (max-width: 768px) {
+            .touch-controls { display: flex; }
+        }
+
+        /* Natija oynasi */
+        #result-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(2, 6, 23, 0.85);
+        }
+        .result-card {
+            background: #0f172a;
+            border: 1px solid #f43f5e;
+            border-radius: 18px;
+            padding: 26px;
+            text-align: center;
+            max-width: 360px;
+            width: 90%;
+        }
+        .result-card h2 { font-size: 24px; color: #38bdf8; margin-bottom: 8px; }
+        .result-card p { color: #cbd5e1; font-size: 14px; margin-bottom: 18px; }
+    </style>
+</head>
+<body>
+
+    <!-- LOBBY -->
+    <div id="lobby">
+        <div class="card">
+            <h1>⚔️ NEON ARENA BATTLE</h1>
+            <p class="subtitle">2 o'yinchi bir-biriga qarshi jangi (3 raundlik g'alaba)</p>
+
+            <label for="name-input">Jangchi ismi</label>
+            <input id="name-input" type="text" maxlength="16" value="Jangchi">
+
+            <button class="btn btn-primary" onclick="createRoom()">🌐 Onlayn Xona Yaratish</button>
+
+            <div class="divider"><span>Yoki kod bilan kirish</span></div>
+
+            <div class="row">
+                <input id="code-input" class="code-input" type="text" maxlength="4" placeholder="KOD">
+                <button class="btn btn-success" style="width: auto; padding: 0 20px;" onclick="joinRoom()">Kirish</button>
+            </div>
+
+            <div id="room-box">
+                <div style="font-size: 12px; color: #94a3b8;">Xona kodi:</div>
+                <div class="room-code" id="room-code-display">----</div>
+                <div class="row">
+                    <button class="btn btn-secondary" onclick="copyCode()">📋 Kod</button>
+                    <button class="btn btn-secondary" onclick="copyLink()">🔗 Havola</button>
+                </div>
+                <div id="wait-status" style="font-size: 12px; color: #fbbf24; margin-top: 8px;">
+                    Raqib kutilmoqda...
+                </div>
+            </div>
+
+            <div class="divider"><span>Tezkor rejimlar</span></div>
+
+            <div class="row">
+                <button class="btn btn-secondary" onclick="startBotBattle()">🤖 AI Botga qarshi</button>
+                <button class="btn btn-secondary" onclick="startLocalBattle()">👥 Bitta ekranda (2P)</button>
+            </div>
+
+            <div id="status-msg"></div>
+        </div>
+    </div>
+
+    <!-- ARENA -->
+    <div id="arena-wrap">
+        <div id="hud-top">
+            <div class="fighter-hud">
+                <div class="fighter-name">
+                    <span style="color: #38bdf8;" id="hud-p1-name">1-Jangchi</span>
+                    <span id="hud-p1-hp">100 HP</span>
+                </div>
+                <div class="hp-bar-bg">
+                    <div class="hp-fill-p1" id="hp-bar-p1"></div>
+                </div>
+            </div>
+
+            <div class="round-badge" id="round-score">0 : 0</div>
+
+            <div class="fighter-hud">
+                <div class="fighter-name">
+                    <span id="hud-p2-hp">100 HP</span>
+                    <span style="color: #f43f5e;" id="hud-p2-name">2-Jangchi</span>
+                </div>
+                <div class="hp-bar-bg">
+                    <div class="hp-fill-p2" id="hp-bar-p2"></div>
+                </div>
+            </div>
+        </div>
+
+        <canvas id="arenaCanvas" width="920" height="540"></canvas>
+
+        <div class="touch-controls">
+            <div class="dpad">
+                <div></div>
+                <button class="t-btn" id="t-up">▲</button>
+                <div></div>
+                <button class="t-btn" id="t-left">◀</button>
+                <button class="t-btn" id="t-down">▼</button>
+                <button class="t-btn" id="t-right">▶</button>
+            </div>
+            <div class="action-btns">
+                <button class="dash-btn" id="t-dash">DASH</button>
+                <button class="fire-btn" id="t-fire">OTISH</button>
+            </div>
+        </div>
+
+        <div id="bottom-bar">
+            <span id="controls-hint"><b>WASD</b>: Yurish | <b>Space/F</b>: Otish | <b>Shift</b>: Dash</span>
+            <button class="mini-btn" id="audio-btn" onclick="toggleAudio()">🔊 Ovoz</button>
+            <button class="mini-btn" onclick="exitArena()">🚪 Chiqish</button>
+        </div>
+    </div>
+
+    <!-- NATIJA -->
+    <div id="result-modal">
+        <div class="result-card">
+            <h2 id="result-title">G'alaba!</h2>
+            <p id="result-detail">Raundlar: 3 - 1</p>
+            <button class="btn btn-primary" onclick="rematch()">Qayta jang qilish</button>
+            <button class="btn btn-secondary" onclick="exitArena()">Menyuga qaytish</button>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script>
+        // =====================================================================
+        // FIREBASE REALTIME DATABASE SOZLAMALARI (TAYYOR ULAB QO'YILGAN)
+        // =====================================================================
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyD3oYfseIeD4M1q4mekrL6GAUy-hgOFuIs",
+            authDomain: "neon-arena-battle.firebaseapp.com",
+            databaseURL: "https://neon-arena-battle-default-rtdb.firebaseio.com",
+            projectId: "neon-arena-battle",
+            storageBucket: "neon-arena-battle.firebasestorage.app",
+            messagingSenderId: "723875489478",
+            appId: "1:723875489478:web:0d1549ea726a34fa0e59c7"
+        };
+
+        let db = null;
+        const hasFirebase = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("YOUR_");
+        if (hasFirebase && window.firebase) {
+            firebase.initializeApp(FIREBASE_CONFIG);
+            db = firebase.database();
+        }
+
+        // Ovoz generatori
+        let audioCtx = null;
+        let soundEnabled = true;
+        function playSound(freq, dur = 0.08, type = 'square', vol = 0.06) {
+            if (!soundEnabled) return;
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + dur);
+        }
+        function toggleAudio() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('audio-btn').textContent = soundEnabled ? "🔊 Ovoz" : "🔇 O'chiq";
+        }
+
+        // Arena parametrlari
+        const WIN_ROUNDS = 3;
+        const canvas = document.getElementById('arenaCanvas');
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+
+        // Markaziy to'siqlar (cover)
+        const obstacles = [
+            { x: W * 0.5 - 24, y: H * 0.5 - 75, w: 48, h: 150 },
+            { x: W * 0.28 - 22, y: H * 0.25 - 22, w: 44, h: 44 },
+            { x: W * 0.28 - 22, y: H * 0.75 - 22, w: 44, h: 44 },
+            { x: W * 0.72 - 22, y: H * 0.25 - 22, w: 44, h: 44 },
+            { x: W * 0.72 - 22, y: H * 0.75 - 22, w: 44, h: 44 }
+        ];
+
+        let mode = null; // 'online' | 'bot' | 'local'
+        let role = null; // 'host' | 'guest'
+        let roomCode = null;
+        let roomRef = null;
+        let matchEnded = false;
+        let shakeTime = 0;
+
+        let p1 = createFighter(120, H / 2, 0, '#38bdf8', "1-Jangchi");
+        let p2 = createFighter(W - 120, H / 2, Math.PI, '#f43f5e', "2-Jangchi");
+        let rounds1 = 0;
+        let rounds2 = 0;
+        let bullets = [];
+        let particles = [];
+        let onlineConnected = false;
+
+        function createFighter(x, y, angle, color, name) {
+            return {
+                x, y,
+                r: 20,
+                angle,
+                color,
+                name,
+                hp: 100,
+                fireCd: 0,
+                dashCd: 0,
+                dashTimer: 0,
+                invulnTimer: 0
+            };
+        }
+
+        function resetRound() {
+            p1.x = 120; p1.y = H / 2; p1.angle = 0; p1.hp = 100; p1.fireCd = 0; p1.dashCd = 0; p1.dashTimer = 0; p1.invulnTimer = 0.6;
+            p2.x = W - 120; p2.y = H / 2; p2.angle = Math.PI; p2.hp = 100; p2.fireCd = 0; p2.dashCd = 0; p2.dashTimer = 0; p2.invulnTimer = 0.6;
+            bullets = [];
+            syncHud();
+        }
+
+        function resetMatch() {
+            rounds1 = 0;
+            rounds2 = 0;
+            matchEnded = false;
+            particles = [];
+            document.getElementById('result-modal').style.display = 'none';
+            resetRound();
+        }
+
+        function syncHud() {
+            document.getElementById('hud-p1-name').textContent = p1.name;
+            document.getElementById('hud-p2-name').textContent = p2.name;
+            document.getElementById('hud-p1-hp').textContent = `${Math.max(0, Math.ceil(p1.hp))} HP`;
+            document.getElementById('hud-p2-hp').textContent = `${Math.max(0, Math.ceil(p2.hp))} HP`;
+            document.getElementById('hp-bar-p1').style.width = `${Math.max(0, p1.hp)}%`;
+            document.getElementById('hp-bar-p2').style.width = `${Math.max(0, p2.hp)}%`;
+            document.getElementById('round-score').textContent = `${rounds1} : ${rounds2}`;
+        }
+
+        function setStatus(text, err = false) {
+            const el = document.getElementById('status-msg');
+            el.textContent = text;
+            el.style.color = err ? '#f87171' : '#fbbf24';
+        }
+
+        function genCode() {
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            let out = "";
+            for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+            return out;
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const r = new URLSearchParams(window.location.search).get('room');
+            if (r) document.getElementById('code-input').value = r.toUpperCase().slice(0, 4);
+        });
+
+        function openArena() {
+            document.getElementById('lobby').style.display = 'none';
+            document.getElementById('arena-wrap').style.display = 'flex';
+            syncHud();
+        }
+
+        // --- ONLINE REJIM ---
+        function createRoom() {
+            if (!hasFirebase) {
+                setStatus("Onlayn o'yin uchun FIREBASE_CONFIG ni kiriting yoki Bot / 2P rejimini tanlang!", true);
+                return;
+            }
+            const name = document.getElementById('name-input').value.trim() || "1-Jangchi";
+            mode = 'online';
+            role = 'host';
+            roomCode = genCode();
+            onlineConnected = false;
+            resetMatch();
+            p1.name = name;
+            p2.name = "Kutilmoqda...";
+
+            roomRef = db.ref('arena_rooms/' + roomCode);
+            roomRef.set({
+                p1Name: p1.name,
+                p2Name: "",
+                connected: false,
+                p1: { x: p1.x, y: p1.y, angle: p1.angle, hp: p1.hp },
+                p2: { x: p2.x, y: p2.y, angle: p2.angle, hp: p2.hp },
+                bullets: [],
+                rounds1: 0,
+                rounds2: 0,
+                matchEnded: false
+            });
+            roomRef.onDisconnect().remove();
+
+            document.getElementById('room-box').style.display = 'block';
+            document.getElementById('room-code-display').textContent = roomCode;
+            setStatus("Xona ochildi. Kodni do'stingizga yuboring.");
+
+            roomRef.on('value', (snap) => {
+                const d = snap.val();
+                if (!d) return;
+                if (d.p2Name && !onlineConnected) {
+                    p2.name = d.p2Name;
+                    onlineConnected = true;
+                    document.getElementById('wait-status').textContent = "Raqib tayyor! Jang boshlandi!";
+                    openArena();
+                }
+                if (d.p2) {
+                    p2.x = d.p2.x ?? p2.x;
+                    p2.y = d.p2.y ?? p2.y;
+                    p2.angle = d.p2.angle ?? p2.angle;
+                }
+                if (d.guestShot) {
+                    spawnBullet(p2, 'p2');
+                    roomRef.update({ guestShot: false });
+                }
+                if (d.guestDash) {
+                    triggerDash(p2);
+                    roomRef.update({ guestDash: false });
+                }
+                if (d.rematchReq) {
+                    resetMatch();
+                    roomRef.update({ rematchReq: false, rounds1: 0, rounds2: 0, matchEnded: false });
+                }
+            });
+
+            document.getElementById('controls-hint').innerHTML = "Siz 1-Jangchi (Ko'k): <b>WASD</b> Yurish | <b>Space/F</b> Otish | <b>Shift</b> Dash";
+        }
+
+        function joinRoom() {
+            if (!hasFirebase) {
+                setStatus("Onlayn o'yin uchun FIREBASE_CONFIG ni kiriting yoki Bot / 2P rejimini tanlang!", true);
+                return;
+            }
+            const code = document.getElementById('code-input').value.trim().toUpperCase();
+            if (code.length !== 4) {
+                setStatus("4 xonali kodni kiriting!", true);
+                return;
+            }
+            const name = document.getElementById('name-input').value.trim() || "2-Jangchi";
+            const target = db.ref('arena_rooms/' + code);
+
+            target.once('value', (snap) => {
+                const d = snap.val();
+                if (!d) {
+                    setStatus("Xona topilmadi!", true);
+                    return;
+                }
+                mode = 'online';
+                role = 'guest';
+                roomCode = code;
+                roomRef = target;
+                matchEnded = false;
+                document.getElementById('result-modal').style.display = 'none';
+
+                p1.name = d.p1Name || "1-Jangchi";
+                p2.name = name;
+                onlineConnected = true;
+
+                roomRef.update({ p2Name: name, connected: true });
+                openArena();
+
+                roomRef.on('value', (s) => {
+                    const val = s.val();
+                    if (!val) {
+                        exitArena();
+                        return;
+                    }
+                    p1.name = val.p1Name || p1.name;
+                    if (val.p1) {
+                        p1.x = val.p1.x ?? p1.x;
+                        p1.y = val.p1.y ?? p1.y;
+                        p1.angle = val.p1.angle ?? p1.angle;
+                        p1.hp = val.p1.hp ?? p1.hp;
+                    }
+                    if (val.p2) {
+                        p2.hp = val.p2.hp ?? p2.hp;
+                    }
+                    bullets = Array.isArray(val.bullets) ? val.bullets : [];
+                    rounds1 = val.rounds1 ?? 0;
+                    rounds2 = val.rounds2 ?? 0;
+                    syncHud();
+
+                    if (val.matchEnded && !matchEnded) {
+                        matchEnded = true;
+                        showMatchResult();
+                    }
+                });
+
+                document.getElementById('controls-hint').innerHTML = "Siz 2-Jangchi (Qizil): <b>WASD</b> Yurish | <b>Space/F</b> Otish | <b>Shift</b> Dash";
+            });
+        }
+
+        function copyCode() {
+            if (!roomCode) return;
+            navigator.clipboard?.writeText(roomCode);
+            setStatus("Kod nusxalandi: " + roomCode);
+        }
+
+        function copyLink() {
+            if (!roomCode) return;
+            const url = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+            navigator.clipboard?.writeText(url);
+            setStatus("Taklif havolasi nusxalandi!");
+        }
+
+        // --- BOT VA LOCAL 2P ---
+        function startBotBattle() {
+            mode = 'bot';
+            role = null;
+            onlineConnected = true;
+            resetMatch();
+            p1.name = document.getElementById('name-input').value.trim() || "Siz";
+            p2.name = "Cyber Bot";
+            document.getElementById('controls-hint').innerHTML = "<b>WASD</b>: Yurish | <b>Space/F</b>: Otish | <b>Shift</b>: Dash";
+            openArena();
+        }
+
+        function startLocalBattle() {
+            mode = 'local';
+            role = null;
+            onlineConnected = true;
+            resetMatch();
+            p1.name = "1-Jangchi (WASD)";
+            p2.name = "2-Jangchi (Strelka)";
+            document.getElementById('controls-hint').innerHTML = "1P: <b>WASD + F</b> | 2P: <b>Strelka + Enter</b>";
+            openArena();
+        }
+
+        function rematch() {
+            if (mode === 'online' && roomRef) {
+                if (role === 'host') {
+                    resetMatch();
+                    roomRef.update({ rematchReq: false, rounds1: 0, rounds2: 0, matchEnded: false });
+                } else {
+                    roomRef.update({ rematchReq: true });
+                }
+            } else {
+                resetMatch();
+            }
+        }
+
+        function exitArena() {
+            matchEnded = false;
+            if (roomRef) {
+                roomRef.off();
+                if (role === 'host') roomRef.remove();
+                roomRef = null;
+            }
+            mode = null;
+            role = null;
+            document.getElementById('result-modal').style.display = 'none';
+            document.getElementById('arena-wrap').style.display = 'none';
+            document.getElementById('lobby').style.display = 'flex';
+            setStatus("");
+        }
+
+        function showMatchResult() {
+            const p1Win = rounds1 >= WIN_ROUNDS;
+            const titleEl = document.getElementById('result-title');
+            const detailEl = document.getElementById('result-detail');
+
+            if (mode === 'online') {
+                const won = (role === 'host' && p1Win) || (role === 'guest' && !p1Win);
+                titleEl.textContent = won ? "🏆 Siz g'olib bo'ldingiz!" : "💀 Raqib g'alaba qozondi";
+            } else {
+                titleEl.textContent = p1Win ? `🏆 ${p1.name} g'olib!` : `🏆 ${p2.name} g'olib!`;
+            }
+            detailEl.textContent = `Raundlar hisobi: ${rounds1} : ${rounds2}`;
+            document.getElementById('result-modal').style.display = 'flex';
+        }
+
+        // Boshqaruv
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                e.preventDefault();
+            }
+        });
+        window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+        function bindTouchBtn(id, code) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[code] = true; });
+            el.addEventListener('touchend', (e) => { e.preventDefault(); keys[code] = false; });
+        }
+        bindTouchBtn('t-up', 'KeyW');
+        bindTouchBtn('t-down', 'KeyS');
+        bindTouchBtn('t-left', 'KeyA');
+        bindTouchBtn('t-right', 'KeyD');
+        bindTouchBtn('t-fire', 'KeyF');
+        bindTouchBtn('t-dash', 'ShiftLeft');
+
+        function spawnParticles(x, y, color, n = 14) {
+            for (let i = 0; i < n; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = 1.5 + Math.random() * 4.5;
+                particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color });
+            }
+        }
+
+        function spawnBullet(shooter, owner) {
+            if (shooter.fireCd > 0) return;
+            shooter.fireCd = 0.28;
+            const speed = 10.5;
+            const bx = shooter.x + Math.cos(shooter.angle) * (shooter.r + 8);
+            const by = shooter.y + Math.sin(shooter.angle) * (shooter.r + 8);
+            bullets.push({
+                x: bx,
+                y: by,
+                vx: Math.cos(shooter.angle) * speed,
+                vy: Math.sin(shooter.angle) * speed,
+                owner,
+                dmg: 20,
+                life: 1.8
+            });
+            playSound(owner === 'p1' ? 660 : 520, 0.07, 'sawtooth', 0.05);
+        }
+
+        function triggerDash(f) {
+            if (f.dashCd > 0) return;
+            f.dashCd = 1.4;
+            f.dashTimer = 0.16;
+            f.invulnTimer = Math.max(f.invulnTimer, 0.22);
+            spawnParticles(f.x, f.y, f.color, 10);
+            playSound(300, 0.1, 'triangle', 0.06);
+        }
+
+        function moveFighter(f, mx, my, dt) {
+            const len = Math.hypot(mx, my);
+            if (len > 0) {
+                f.angle = Math.atan2(my, mx);
+            }
+            const baseSpeed = 230;
+            const mult = f.dashTimer > 0 ? 2.8 : 1;
+            const dx = (len > 0 ? mx / len : Math.cos(f.angle) * (f.dashTimer > 0 ? 1 : 0)) * baseSpeed * mult * dt;
+            const dy = (len > 0 ? my / len : Math.sin(f.angle) * (f.dashTimer > 0 ? 1 : 0)) * baseSpeed * mult * dt;
+
+            let nextX = Math.max(f.r + 8, Math.min(W - f.r - 8, f.x + dx));
+            if (!hitsObstacle(nextX, f.y, f.r)) f.x = nextX;
+
+            let nextY = Math.max(f.r + 8, Math.min(H - f.r - 8, f.y + dy));
+            if (!hitsObstacle(f.x, nextY, f.r)) f.y = nextY;
+        }
+
+        function hitsObstacle(cx, cy, r) {
+            for (const ob of obstacles) {
+                const closestX = Math.max(ob.x, Math.min(cx, ob.x + ob.w));
+                const closestY = Math.max(ob.y, Math.min(cy, ob.y + ob.h));
+                const distSq = (cx - closestX) ** 2 + (cy - closestY) ** 2;
+                if (distSq < r * r) return true;
+            }
+            return false;
+        }
+
+        function updateBot(dt) {
+            const dx = p1.x - p2.x;
+            const dy = p1.y - p2.y;
+            const dist = Math.hypot(dx, dy);
+            p2.angle = Math.atan2(dy, dx);
+
+            let mx = 0, my = 0;
+            if (dist > 220) {
+                mx = dx / dist;
+                my = dy / dist;
+            } else if (dist < 130) {
+                mx = -dx / dist;
+                my = -dy / dist;
+            } else {
+                mx = -dy / dist;
+                my = dx / dist;
+            }
+            moveFighter(p2, mx, my, dt);
+
+            if (p2.fireCd <= 0 && dist < 560) {
+                spawnBullet(p2, 'p2');
+            }
+        }
+
+        function updateBullets(dt) {
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.x += b.vx * 60 * dt;
+                b.y += b.vy * 60 * dt;
+                b.life -= dt;
+
+                if (b.life <= 0 || b.x < 0 || b.x > W || b.y < 0 || b.y > H || hitsObstacle(b.x, b.y, 5)) {
+                    spawnParticles(b.x, b.y, b.owner === 'p1' ? '#38bdf8' : '#f43f5e', 6);
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                if (b.owner === 'p1' && p2.invulnTimer <= 0 && Math.hypot(b.x - p2.x, b.y - p2.y) < p2.r + 5) {
+                    p2.hp -= b.dmg;
+                    shakeTime = 0.14;
+                    spawnParticles(b.x, b.y, '#f43f5e', 14);
+                    playSound(160, 0.14, 'sawtooth', 0.08);
+                    bullets.splice(i, 1);
+                    syncHud();
+                    if (p2.hp <= 0) handleRoundWin('p1');
+                    continue;
+                }
+
+                if (b.owner === 'p2' && p1.invulnTimer <= 0 && Math.hypot(b.x - p1.x, b.y - p1.y) < p1.r + 5) {
+                    p1.hp -= b.dmg;
+                    shakeTime = 0.14;
+                    spawnParticles(b.x, b.y, '#38bdf8', 14);
+                    playSound(160, 0.14, 'sawtooth', 0.08);
+                    bullets.splice(i, 1);
+                    syncHud();
+                    if (p1.hp <= 0) handleRoundWin('p2');
+                    continue;
+                }
+            }
+        }
+
+        function handleRoundWin(winner) {
+            if (winner === 'p1') rounds1++;
+            else rounds2++;
+            playSound(winner === 'p1' ? 880 : 240, 0.3, 'triangle', 0.09);
+            syncHud();
+
+            if (rounds1 >= WIN_ROUNDS || rounds2 >= WIN_ROUNDS) {
+                matchEnded = true;
+                showMatchResult();
+            } else {
+                resetRound();
+            }
+        }
+
+        function update(dt) {
+            if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+            for (const f of [p1, p2]) {
+                if (f.fireCd > 0) f.fireCd = Math.max(0, f.fireCd - dt);
+                if (f.dashCd > 0) f.dashCd = Math.max(0, f.dashCd - dt);
+                if (f.dashTimer > 0) f.dashTimer = Math.max(0, f.dashTimer - dt);
+                if (f.invulnTimer > 0) f.invulnTimer = Math.max(0, f.invulnTimer - dt);
+            }
+
+            if (matchEnded || !mode) return;
+
+            const wasdX = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0);
+            const wasdY = (keys['KeyS'] ? 1 : 0) - (keys['KeyW'] ? 1 : 0);
+            const arrowX = (keys['ArrowRight'] ? 1 : 0) - (keys['ArrowLeft'] ? 1 : 0);
+            const arrowY = (keys['ArrowDown'] ? 1 : 0) - (keys['ArrowUp'] ? 1 : 0);
+
+            if (mode === 'online') {
+                if (role === 'host') {
+                    const mx = wasdX || arrowX;
+                    const my = wasdY || arrowY;
+                    moveFighter(p1, mx, my, dt);
+                    if (keys['Space'] || keys['KeyF']) spawnBullet(p1, 'p1');
+                    if (keys['ShiftLeft'] || keys['ShiftRight']) triggerDash(p1);
+
+                    if (onlineConnected) updateBullets(dt);
+
+                    roomRef?.update({
+                        p1: { x: p1.x, y: p1.y, angle: p1.angle, hp: p1.hp },
+                        p2: { x: p2.x, y: p2.y, angle: p2.angle, hp: p2.hp },
+                        bullets,
+                        rounds1,
+                        rounds2,
+                        matchEnded
+                    });
+                } else if (role === 'guest') {
+                    const mx = wasdX || arrowX;
+                    const my = wasdY || arrowY;
+                    moveFighter(p2, mx, my, dt);
+                    const fired = keys['Space'] || keys['KeyF'];
+                    const dashed = keys['ShiftLeft'] || keys['ShiftRight'];
+                    roomRef?.update({
+                        p2: { x: p2.x, y: p2.y, angle: p2.angle, hp: p2.hp },
+                        guestShot: !!fired,
+                        guestDash: !!dashed
+                    });
+                }
+            } else if (mode === 'bot') {
+                const mx = wasdX || arrowX;
+                const my = wasdY || arrowY;
+                moveFighter(p1, mx, my, dt);
+                if (keys['Space'] || keys['KeyF']) spawnBullet(p1, 'p1');
+                if (keys['ShiftLeft'] || keys['ShiftRight']) triggerDash(p1);
+
+                updateBot(dt);
+                updateBullets(dt);
+            } else if (mode === 'local') {
+                moveFighter(p1, wasdX, wasdY, dt);
+                if (keys['KeyF']) spawnBullet(p1, 'p1');
+                if (keys['ShiftLeft']) triggerDash(p1);
+
+                moveFighter(p2, arrowX, arrowY, dt);
+                if (keys['Enter'] || keys['Slash']) spawnBullet(p2, 'p2');
+                if (keys['ShiftRight']) triggerDash(p2);
+
+                updateBullets(dt);
+            }
+        }
+
+        function drawFighter(f) {
+            ctx.save();
+            ctx.translate(f.x, f.y);
+            ctx.rotate(f.angle);
+
+            if (f.invulnTimer > 0 && Math.floor(performance.now() / 60) % 2 === 0) {
+                ctx.globalAlpha = 0.55;
+            }
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(8, -4, 18, 8);
+
+            ctx.shadowColor = f.color;
+            ctx.shadowBlur = 16;
+            ctx.fillStyle = f.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, f.r, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(0, 0, f.r * 0.48, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function render() {
+            ctx.save();
+            if (shakeTime > 0) {
+                const mag = shakeTime * 35;
+                ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+            }
+
+            ctx.clearRect(0, 0, W, H);
+
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+            ctx.lineWidth = 1;
+            for (let x = 40; x < W; x += 40) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+            }
+            for (let y = 40; y < H; y += 40) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+            }
+
+            for (const ob of obstacles) {
+                ctx.save();
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(ob.x, ob.y, ob.w, ob.h, 8);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            for (const b of bullets) {
+                const col = b.owner === 'p1' ? '#38bdf8' : '#f43f5e';
+                ctx.save();
+                ctx.shadowColor = col;
+                ctx.shadowBlur = 12;
+                ctx.fillStyle = col;
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            drawFighter(p1);
+            drawFighter(p2);
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.life -= 0.035;
+                if (pt.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                ctx.globalAlpha = pt.life;
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            ctx.restore();
+        }
+
+        let prev = performance.now();
+        function loop(now) {
+            const dt = Math.min(0.05, (now - prev) / 1000);
+            prev = now;
+            update(dt);
+            render();
+            requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>
